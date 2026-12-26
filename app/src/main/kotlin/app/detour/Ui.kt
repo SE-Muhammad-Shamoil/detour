@@ -59,7 +59,7 @@ fun Context.headline(s: String) = txt(s, 20f, medium = true)
 fun Context.body(s: String) = txt(s, 15f, C.TEXT2)
 fun Context.caption(s: String) = txt(s, 13f, C.TEXT2)
 fun Context.sectionLabel(s: String) = txt(s, 13f, C.TEXT2, medium = true).apply {
-    setPadding(dp(4), dp(28), dp(4), dp(8))
+    setPadding(dp(16), dp(24), dp(16), dp(8))
 }
 
 fun Context.rounded(color: Int, radiusDp: Int, strokeColor: Int? = null) = GradientDrawable().apply {
@@ -135,7 +135,7 @@ fun <T : View> LinearLayout.add(v: T, topDp: Int = 0): T {
 }
 
 /** White rounded surface. */
-fun Context.surface(padDp: Int = 20) = column().apply {
+fun Context.surface(padDp: Int = 16) = column().apply {
     background = rounded(C.SURFACE, 20)
     setPadding(dp(padDp), dp(padDp), dp(padDp), dp(padDp))
 }
@@ -167,8 +167,8 @@ fun Context.listRow(
     titleColor: Int = C.TEXT,
     onClick: (() -> Unit)? = null,
 ) = rowLayout().apply {
-    minimumHeight = dp(60)
-    setPadding(dp(16), dp(12), dp(14), dp(12))
+    minimumHeight = dp(56)
+    setPadding(dp(16), dp(12), dp(16), dp(12))
     if (leading != null) {
         addView(leading)
         (leading.layoutParams as LinearLayout.LayoutParams).marginEnd = dp(14)
@@ -191,6 +191,49 @@ fun Context.listRow(
         setOnClickListener { onClick() }
     }
     if (!enabled) alpha = 0.45f
+}
+
+/**
+ * Spacing grid (all multiples of 4dp):
+ * - page margin 16; large titles sit on that edge
+ * - card padding 16, so text inside cards starts 32 from the screen edge
+ * - section labels and footnotes are inset 16, so they line up with that text
+ */
+fun Context.footnote(s: String) = caption(s).apply { setPadding(dp(16), dp(8), dp(16), 0) }
+
+/**
+ * A status line in the style of system settings: a small coloured dot, a short title,
+ * one plain sentence, and an optional text action. Used instead of coloured warning boxes.
+ */
+fun Context.noticeRow(dotColor: Int, title: String, text: String, action: String?, onAction: (() -> Unit)?) =
+    group().apply {
+        addRow(rowLayout().apply {
+            minimumHeight = dp(56)
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            gravity = Gravity.TOP
+            addView(dot(dotColor, 8).apply {
+                (layoutParams as LinearLayout.LayoutParams).apply { topMargin = dp(7); marginEnd = dp(12) }
+            })
+            addView(column().apply {
+                addView(txt(title, 16f))
+                addView(txt(text, 13.5f, C.TEXT2).apply { setPadding(0, dp(2), 0, 0) })
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            if (action != null) addView(txt(action, 15f, C.ACCENT, medium = true).apply {
+                setPadding(dp(12), dp(2), 0, dp(2))
+            })
+            if (onAction != null) {
+                foreground = RippleDrawable(ColorStateList.valueOf(C.PRESSED), null, android.graphics.drawable.ColorDrawable(C.TEXT))
+                isClickable = true
+                setOnClickListener { onAction() }
+            }
+        })
+    }
+
+/** Trailing "status" for list rows: a small dot plus plain text, instead of a coloured pill. */
+fun Context.statusValue(dotColor: Int, text: String) = rowLayout().apply {
+    addView(dot(dotColor, 8))
+    addView(txt(text, 15f, C.TEXT2).apply { setPadding(dp(8), 0, 0, 0) })
+    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
 }
 
 /** Right-aligned value text for list rows. */
@@ -233,13 +276,8 @@ fun Context.iconButton(res: Int, description: String, tint: Int = C.TEXT2, onCli
         layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
     }
 
-/** Framework switch tinted with the accent. */
-fun Context.toggle(checked: Boolean, onChange: (Boolean) -> Unit) = android.widget.Switch(this).apply {
-    isChecked = checked
-    val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
-    thumbTintList = ColorStateList(states, intArrayOf(C.ACCENT, C.SURFACE))
-    trackTintList = ColorStateList(states, intArrayOf(C.ACCENT_SOFT, C.LINE))
-    setOnCheckedChangeListener { _, v -> onChange(v) }
+/** Switch in the design system's style. */
+fun Context.toggle(checked: Boolean, onChange: (Boolean) -> Unit) = ToggleView(this, checked, onChange).apply {
     layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
 }
 

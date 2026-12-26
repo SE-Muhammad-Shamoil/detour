@@ -45,7 +45,7 @@ class CoachMarks(
         overlay.setCard(card(step, i))
     }
 
-    private fun finish() {
+    private fun dismiss() {
         overlay.animate().alpha(0f).setDuration(150).withEndAction {
             (overlay.parent as? ViewGroup)?.removeView(overlay)
             onDone()
@@ -62,9 +62,9 @@ class CoachMarks(
             add(headline(step.title), 6)
             add(body(step.body), 6)
             add(rowLayout().apply {
-                if (!last) addView(button("Skip", Btn.TEXT) { finish() }.apply { minHeight = dp(44) })
+                if (!last) addView(button("Skip", Btn.TEXT) { dismiss() }.apply { minHeight = dp(44) })
                 addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
-                addView(button(if (last) "Got it" else "Next") { if (last) finish() else go(i + 1) }.apply {
+                addView(button(if (last) "Got it" else "Next") { if (last) dismiss() else go(i + 1) }.apply {
                     minHeight = dp(44); setPadding(dp(22), 0, dp(22), 0)
                 })
             }, 14)

@@ -56,8 +56,10 @@ class GateActivity : Activity() {
         val until = Schedule.formatTime(Schedule.blockEnd(now))
         val t = appLabel(this, pair.target)
 
-        val root = column(Gravity.CENTER_HORIZONTAL).apply { setPadding(dp(28), dp(24), dp(28), dp(20)) }
-        val top = column(Gravity.CENTER_HORIZONTAL).apply { addView(caption("Detour").apply { setTextColor(C.TEXT3) }) }
+        val root = column(Gravity.CENTER_HORIZONTAL).apply { setPadding(dp(24), dp(24), dp(24), dp(24)) }
+        val top = column(Gravity.CENTER_HORIZONTAL).apply {
+            addView(caption("Detour").apply { setTextColor(C.TEXT3); gravity = Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2))
+        }
         val center = column(Gravity.CENTER_HORIZONTAL)
         val actions = column()
 

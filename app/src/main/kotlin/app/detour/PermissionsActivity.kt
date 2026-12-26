@@ -27,8 +27,8 @@ class PermissionsActivity : Activity() {
         val root = column()
         root.add(topBar("Permissions"))
         val body = column().apply { setPadding(dp(16), 0, dp(16), dp(32)) }
-        body.add(body("Detour doesn't use Accessibility, so banking apps keep working.")
-            .apply { setPadding(dp(4), dp(4), dp(4), 0) })
+        body.add(body("Accessibility is optional, so banking apps keep working.")
+            .apply { setPadding(dp(16), dp(4), dp(16), 0) })
         permissionSections(body)
         root.addView(ScrollView(this).apply { clipToPadding = false; addView(body) }, LinearLayout.LayoutParams(-1, 0, 1f))
         root.padForSystemBars()
@@ -40,7 +40,10 @@ class PermissionsActivity : Activity() {
 fun Activity.permissionSections(into: LinearLayout) {
     fun row(title: String, why: String, granted: Boolean, allow: () -> Unit) = listRow(
         title, why,
-        trailing = if (granted) icon(R.drawable.ic_check, C.ACCENT, 22) else pill("Allow", C.ACCENT_SOFT, C.ACCENT),
+        trailing = if (granted) icon(R.drawable.ic_check, C.ACCENT, 20)
+            else txt("Allow", 15f, C.ACCENT, medium = true).apply {
+                layoutParams = LinearLayout.LayoutParams(-2, -2)
+            },
         onClick = if (granted) null else allow,
     )
 
@@ -78,7 +81,6 @@ fun Activity.permissionSections(into: LinearLayout) {
                 Perms.openXiaomiPermissions(this@permissionSections)
             })
         })
-        into.add(caption("Detour can't check these two, so make sure both are on.")
-            .apply { setPadding(dp(4), dp(8), dp(4), 0) })
+        into.add(footnote("Detour can't check these two, so make sure both are on."))
     }
 }

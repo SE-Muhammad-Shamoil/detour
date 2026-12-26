@@ -86,7 +86,7 @@ class MainActivity : Activity() {
 
         nav = rowLayout().apply {
             setBackgroundColor(C.SURFACE)
-            setPadding(dp(8), dp(10), dp(8), dp(12))
+            setPadding(dp(8), dp(12), dp(8), dp(12))
         }
         Tab.values().forEach { t ->
             val item = column(Gravity.CENTER_HORIZONTAL).apply {
@@ -94,7 +94,10 @@ class MainActivity : Activity() {
                     addView(icon(t.icon, C.TEXT2, 24), FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER))
                 }
                 addView(pill, LinearLayout.LayoutParams(dp(64), dp(32)))
-                addView(txt(t.label, 12.5f, C.TEXT2, medium = true).apply { setPadding(0, dp(4), 0, 0) })
+                addView(txt(t.label, 12.5f, C.TEXT2, medium = true).apply {
+                    setPadding(0, dp(4), 0, 0)
+                    gravity = Gravity.CENTER
+                }, LinearLayout.LayoutParams(-1, -2))
                 isClickable = true
                 contentDescription = t.label
                 setOnClickListener { if (tab != t) { tab = t; showTab(t) } }
@@ -111,7 +114,7 @@ class MainActivity : Activity() {
             @Suppress("DEPRECATION")
             content.setPadding(ins.systemWindowInsetLeft, ins.systemWindowInsetTop, ins.systemWindowInsetRight, 0)
             @Suppress("DEPRECATION")
-            nav.setPadding(dp(8), dp(10), dp(8), dp(12) + ins.systemWindowInsetBottom)
+            nav.setPadding(dp(8), dp(12), dp(8), dp(12) + ins.systemWindowInsetBottom)
             ins
         }
         setContentView(root)
@@ -141,8 +144,8 @@ class MainActivity : Activity() {
     }
 
     private fun pageTitle(page: LinearLayout, title: String, subtitle: String? = null) {
-        page.add(largeTitle(title).apply { setPadding(dp(4), dp(20), dp(4), 0) })
-        if (subtitle != null) page.add(body(subtitle).apply { setPadding(dp(4), dp(4), dp(4), 0) })
+        page.add(largeTitle(title).apply { setPadding(0, dp(24), 0, 0) })
+        if (subtitle != null) page.add(body(subtitle).apply { setPadding(0, dp(4), 0, 0) })
         page.add(space(12))
     }
 
@@ -157,78 +160,48 @@ class MainActivity : Activity() {
         pageTitle(page, "Today", if (settings.enabled && active.isNotEmpty()) "This half hour ends at $until" else null)
 
         if (!Perms.required(this)) {
-            page.add(banner("Detour needs two permissions", "Without them it can't see when you open an app.", "Allow") {
+            page.add(noticeRow(C.WARN, "Finish setup", "Detour needs two permissions to see which app is open.", "Fix") {
                 startActivity(Intent(this, PermissionsActivity::class.java))
-            }, 4)
+            }, 12)
         } else if (settings.pairs.isNotEmpty()) {
-            page.add(detectionCard(), 4)
+            page.add(detectionNotice(), 12)
         }
 
         if (settings.pairs.isEmpty()) {
             page.add(surface().apply {
                 add(headline("No pairs yet"))
-                add(body("A pair is an app you want to scroll less, and the apps that can replace it."), 6)
-                add(button("Add a pair") { startActivity(PairEditActivity.intent(this@MainActivity, null)) }, 20)
-            }, 8)
+                add(body("A pair is an app you want to scroll less, and the apps that can replace it."), 4)
+                add(button("Add a pair") { startActivity(PairEditActivity.intent(this@MainActivity, null)) }, 16)
+            }, 12)
             return
         }
 
         if (!settings.enabled) {
             page.add(surface().apply {
                 add(headline("Detour is paused"))
-                add(body("Your apps open normally until you start again."), 6)
-                add(button("Start Detour") { start() }.apply { setEnabledLook(canStart()) }, 20)
-            }, 8)
+                add(body("Your apps open normally until you start again."), 4)
+                add(button("Start Detour") { start() }.apply { setEnabledLook(canStart()) }, 16)
+            }, 12)
         }
 
         active.forEachIndexed { i, pair ->
             val card = pairCard(pair, now)
             if (i == 0) firstPairCard = card
-            page.add(card, if (i == 0) 8 else 12)
+            page.add(card, 12)
         }
 
         page.add(sectionLabel("So far"))
         page.add(statsRow())
     }
 
-    /**
-     * Instant detection status. Off: a red card that explains the fallback and its tradeoff,
-     * and offers to turn it on. On: a quiet green line.
-     */
-    private fun detectionCard(): View {
-        if (Perms.accessibility(this)) {
-            return rowLayout().apply {
-                background = rounded(C.GOOD_SOFT, 16)
-                setPadding(dp(16), dp(12), dp(16), dp(12))
-                addView(icon(R.drawable.ic_check, C.ACCENT, 20))
-                addView(column().apply {
-                    setPadding(dp(12), 0, 0, 0)
-                    addView(txt("Instant detection is on", 15f, C.ACCENT, medium = true))
-                    addView(txt("If a banking app makes you turn it off, Detour keeps working with Usage access.",
-                        13.5f, C.ACCENT))
-                }, LinearLayout.LayoutParams(0, -2, 1f))
-            }
+    /** Instant detection status, as a quiet settings-style row. Off explains the tradeoff in one line. */
+    private fun detectionNotice(): View =
+        if (Perms.accessibility(this)) noticeRow(C.ACCENT, "Instant detection is on",
+            "Usage access stays on as a backup.", null, null)
+        else noticeRow(C.DANGER, "Instant detection is off",
+            "Restricted apps can show for a moment before Detour steps in.", "Turn on") {
+            Perms.openAccessibility(this)
         }
-        return column().apply {
-            background = rounded(C.DANGER_SOFT, 16)
-            setPadding(dp(16), dp(14), dp(16), dp(14))
-            add(rowLayout().apply {
-                addView(dot(C.DANGER, 8))
-                addView(txt("Instant detection is off", 15f, C.DANGER, medium = true).apply { setPadding(dp(10), 0, 0, 0) })
-            })
-            add(txt("Detour still works using Usage access, with a tradeoff: a restricted app can show for a " +
-                "split second before Detour steps in, and some phones delay it further. " +
-                "Turn on Accessibility to catch apps the instant they open.", 14f, C.TEXT2), 6)
-            add(rowLayout().apply {
-                addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
-                addView(button("Turn on", Btn.FILLED) { Perms.openAccessibility(this@MainActivity) }.apply {
-                    background = rounded(C.DANGER, 22)
-                    minHeight = dp(42)
-                    setPadding(dp(22), 0, dp(22), 0)
-                })
-            }, 12)
-        }
-    }
 
     private fun pairCard(pair: AppPair, now: Long) = surface().apply {
         val o = Schedule.outcome(settings, pair, now)
@@ -239,22 +212,21 @@ class MainActivity : Activity() {
         add(rowLayout().apply {
             addView(appIconView(pair.target, 40).apply { alpha = if (!running || o.open) 1f else 0.35f })
             addView(icon(R.drawable.ic_arrow, C.TEXT3, 18).apply {
-                (layoutParams as LinearLayout.LayoutParams).apply { marginStart = dp(10); marginEnd = dp(10) }
+                (layoutParams as LinearLayout.LayoutParams).apply { marginStart = dp(12); marginEnd = dp(12) }
             })
             if (!running || o.open) {
                 // Show the swap apps small, as the possible replacements.
                 pair.swaps.take(3).forEach { sw ->
                     addView(appIconView(sw.pkg, 28).apply {
                         alpha = 0.55f
-                        (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(6)
+                        (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(8)
                     })
                 }
             } else {
                 addView(appIconView(o.swap, 40))
             }
             addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
-            if (running) addView(pill(if (o.open) "Open" else "Swapped",
-                if (o.open) C.BG else C.ACCENT_SOFT, if (o.open) C.TEXT2 else C.ACCENT))
+            if (running) addView(statusValue(if (o.open) C.TEXT3 else C.ACCENT, if (o.open) "Open" else "Swapped"))
         })
 
         add(headline(when {
@@ -285,15 +257,17 @@ class MainActivity : Activity() {
 
     private fun statsRow() = surface(padDp = 0).apply {
         orientation = LinearLayout.HORIZONTAL
-        setPadding(0, dp(18), 0, dp(18))
+        setPadding(0, dp(16), 0, dp(16))
         listOf(
             Settings.STAT_SWITCHED to "Switched",
             Settings.STAT_REDIRECTED to "Redirected",
             Settings.STAT_CONTINUED to "Opened anyway",
         ).forEach { (key, label) ->
             addView(column(Gravity.CENTER_HORIZONTAL).apply {
-                addView(txt(settings.stat(key).toString(), 26f, C.TEXT))
-                addView(caption(label))
+                addView(txt(settings.stat(key).toString(), 26f, C.TEXT).apply { gravity = Gravity.CENTER },
+                    LinearLayout.LayoutParams(-1, -2))
+                addView(caption(label).apply { gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0) },
+                    LinearLayout.LayoutParams(-1, -2))
             }, LinearLayout.LayoutParams(0, -2, 1f))
         }
     }
@@ -307,31 +281,50 @@ class MainActivity : Activity() {
             page.add(group().apply {
                 pairs.forEach { pair ->
                     val swaps = pair.swaps.joinToString(", ") { appLabel(context, it.pkg) }
-                    addRow(listRow(
-                        appLabel(context, pair.target),
-                        subtitle = when {
-                            !pair.isComplete -> "Not finished"
-                            !pair.enabled -> "Off · $swaps"
-                            else -> "${pair.targetShare}% open · $swaps"
-                        },
-                        leading = appIconView(pair.target, 40).apply { if (!pair.enabled) alpha = 0.4f },
-                        trailing = SharesBar(context).apply {
-                            set(listOf(pair.targetShare.toFloat() to SegmentColors.TARGET) +
-                                pair.swaps.mapIndexed { i, s -> s.share.toFloat() to SegmentColors.swap(i) })
-                            layoutParams = LinearLayout.LayoutParams(dp(56), dp(8))
-                        },
-                        chevron = true,
-                    ) { startActivity(PairEditActivity.intent(this@MainActivity, pair.id)) }, 70)
+                    addRow(pairRow(pair, swaps), 72)
                 }
             })
         }
         page.add(button("Add a pair", Btn.TONAL) {
             startActivity(PairEditActivity.intent(this, null))
-        }, 16)
+        }, if (pairs.isEmpty()) 0 else 16)
         if (settings.enabled && pairs.isNotEmpty()) {
-            page.add(caption("You can add pairs any time. To change an existing pair, pause Detour first.")
-                .apply { setPadding(dp(4), dp(12), dp(4), 0) })
+            page.add(footnote("To edit an existing pair, pause Detour first."))
         }
+    }
+
+    /** Pair list row: icon, name, the split as a full-width bar, and who it swaps with. */
+    private fun pairRow(pair: AppPair, swaps: String) = rowLayout().apply {
+        minimumHeight = dp(72)
+        setPadding(dp(16), dp(16), dp(16), dp(16))
+        gravity = Gravity.TOP
+        addView(appIconView(pair.target, 40).apply {
+            if (!pair.enabled) alpha = 0.4f
+            (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(16)
+        })
+        addView(column().apply {
+            addView(rowLayout().apply {
+                addView(txt(appLabel(context, pair.target), 16f), LinearLayout.LayoutParams(0, -2, 1f))
+                addView(txt(when {
+                    !pair.isComplete -> "Not finished"
+                    !pair.enabled -> "Off"
+                    else -> "${pair.targetShare}% open"
+                }, 13.5f, C.TEXT2))
+            })
+            add(SharesBar(context).apply {
+                set(listOf(pair.targetShare.toFloat() to SegmentColors.TARGET) +
+                    pair.swaps.mapIndexed { i, s -> s.share.toFloat() to SegmentColors.swap(i) })
+                alpha = if (pair.enabled) 1f else 0.4f
+            }, 8)
+            add(txt("Swaps with $swaps", 13.5f, C.TEXT2), 8)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        addView(icon(R.drawable.ic_chevron, C.TEXT3, 18).apply {
+            (layoutParams as LinearLayout.LayoutParams).apply { marginStart = dp(8); topMargin = dp(11) }
+        })
+        foreground = android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(C.PRESSED), null, android.graphics.drawable.ColorDrawable(C.TEXT))
+        isClickable = true
+        setOnClickListener { startActivity(PairEditActivity.intent(this@MainActivity, pair.id)) }
     }
 
     // ------------------------------------------------------------------ Settings
@@ -347,8 +340,7 @@ class MainActivity : Activity() {
                 }))
         })
         if (!running && !canStart()) {
-            page.add(caption(if (settings.activePairs().isEmpty()) "Add a pair to start." else "Allow the required permissions to start.")
-                .apply { setPadding(dp(4), dp(8), dp(4), 0) })
+            page.add(footnote(if (settings.activePairs().isEmpty()) "Add a pair to start." else "Allow the required permissions to start."))
         }
 
         page.add(sectionLabel("Rules"))
@@ -368,27 +360,26 @@ class MainActivity : Activity() {
                     0, 50, settings.easeOffFloor, "%") { settings.easeOffFloor = it }
             })
         })
-        if (running) page.add(caption("Pause Detour to change the rules.").apply { setPadding(dp(4), dp(8), dp(4), 0) })
+        if (running) page.add(footnote("Pause Detour to change the rules."))
 
         page.add(sectionLabel("Detection"))
         val a11y = Perms.accessibility(this)
         page.add(group().apply {
             addRow(listRow("Instant detection",
-                if (a11y) "On · Accessibility" else "Off · using Usage access",
-                trailing = if (a11y) pill("On", C.ACCENT_SOFT, C.ACCENT) else pill("Turn on", C.BG, C.TEXT2),
+                "Uses Accessibility. Optional.",
+                trailing = statusValue(if (a11y) C.ACCENT else C.DANGER, if (a11y) "On" else "Off"),
                 chevron = true) {
                 if (a11y) startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
                 else Perms.openAccessibility(this@MainActivity)
             })
         })
-        page.add(caption("Optional. Usage access always runs as a backup, so Detour keeps working " +
-            "if you turn Accessibility off for a banking app and forget.").apply { setPadding(dp(4), dp(8), dp(4), 0) })
+        page.add(footnote("Usage access stays on as a backup, so Detour keeps working if Accessibility is turned off."))
 
         page.add(sectionLabel("Setup"))
         val missing = Perms.missingCount(this)
         page.add(group().apply {
             addRow(listRow("Permissions",
-                trailing = if (missing == 0) valueText("All allowed") else pill("$missing to allow", C.WARN_SOFT, C.WARN),
+                trailing = if (missing == 0) valueText("All allowed") else statusValue(C.WARN, "$missing missing"),
                 chevron = true) { startActivity(Intent(this@MainActivity, PermissionsActivity::class.java)) })
             settings.activePairs().firstOrNull()?.let { first ->
                 addRow(listRow("Preview the gate screen", chevron = true) {
@@ -411,18 +402,6 @@ class MainActivity : Activity() {
         return listRow(title, subtitle, trailing = valueText(value), chevron = !locked, enabled = !locked) {
             if (!locked) onClick()
         }
-    }
-
-    private fun banner(title: String, text: String, action: String, onClick: () -> Unit) = rowLayout().apply {
-        background = rounded(C.WARN_SOFT, 16)
-        setPadding(dp(16), dp(14), dp(12), dp(14))
-        addView(column().apply {
-            addView(txt(title, 15f, C.WARN, medium = true))
-            addView(txt(text, 14f, C.WARN))
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-        addView(pill(action, C.SURFACE, C.WARN).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(12) })
-        isClickable = true
-        setOnClickListener { onClick() }
     }
 
     // ------------------------------------------------------------------ rule sheet

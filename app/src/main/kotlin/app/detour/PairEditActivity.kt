@@ -62,12 +62,13 @@ class PairEditActivity : Activity() {
         val body = column().apply { setPadding(dp(16), 0, dp(16), dp(24)) }
 
         if (locked) {
-            body.add(column().apply {
-                background = rounded(C.WARN_SOFT, 16)
-                setPadding(dp(16), dp(14), dp(16), dp(14))
-                addView(txt("Pause Detour to change this pair", 15f, C.WARN, medium = true))
-                addView(txt("Changing shares in the middle of a half hour could re-roll it.", 14f, C.WARN))
-            }, 4)
+            body.add(rowLayout().apply {
+                setPadding(dp(16), dp(4), dp(16), 0)
+                addView(icon(R.drawable.ic_lock, C.TEXT2, 16))
+                addView(caption("Locked while Detour runs. Pause it in Settings to edit.").apply {
+                    setPadding(dp(8), 0, 0, 0)
+                })
+            })
         }
 
         body.add(sectionLabel("App to restrict"))
@@ -87,18 +88,17 @@ class PairEditActivity : Activity() {
 
         body.add(sectionLabel("Who gets the half hour"))
         if (draft.target == null) {
-            body.add(caption("Choose the app to restrict first.").apply { setPadding(dp(4), 0, dp(4), 0) })
+            body.add(caption("Choose the app to restrict first.").apply { setPadding(dp(16), 0, dp(16), 0) })
         } else {
-            body.add(caption("Every 30 minutes Detour picks one of these, using these odds.")
-                .apply { setPadding(dp(4), 0, dp(4), dp(12)) })
+            body.add(caption("Every 30 minutes Detour picks one, using these odds.")
+                .apply { setPadding(dp(16), 0, dp(16), dp(12)) })
             val e = ShareEditor(this, draft, editable = !locked, onAddSwap = {
                 AppPickerActivity.open(this, REQ_SWAP, "Swap app", listOf(draft.target) + draft.swaps.map { it.pkg })
             }, onChanged = { updateSave() })
             editor = e
             body.add(e.view)
             if (settings.easeOffPerDay > 0 && draft.swaps.isNotEmpty()) {
-                body.add(caption("${appLabel(this, draft.target)}'s share also drops ${settings.easeOffPerDay} points a day, " +
-                    "down to ${settings.easeOffFloor}%. Change this in Settings.").apply { setPadding(dp(4), dp(10), dp(4), 0) })
+                body.add(footnote("${appLabel(this, draft.target)} loses ${settings.easeOffPerDay} points a day, down to ${settings.easeOffFloor}%."))
             }
         }
 
@@ -109,7 +109,7 @@ class PairEditActivity : Activity() {
                     trailing = toggle(draft.enabled) { draft.enabled = it; updateSave() }.apply { isEnabled = !locked },
                     enabled = !locked))
             })
-            if (!locked) body.add(button("Delete pair", Btn.TEXT) { confirmDelete() }.apply { setTextColor(C.DANGER) }, 20)
+            if (!locked) body.add(button("Delete pair", Btn.TEXT) { confirmDelete() }.apply { setTextColor(C.DANGER) }, 24)
         }
 
         val scroll = ScrollView(this).apply { clipToPadding = false; addView(body) }

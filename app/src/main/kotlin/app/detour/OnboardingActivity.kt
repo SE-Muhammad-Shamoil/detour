@@ -104,8 +104,8 @@ class OnboardingActivity : Activity() {
             })
         }
 
-        val body = column().apply { setPadding(dp(24), dp(8), dp(24), dp(24)) }
-        val actions = column().apply { setPadding(dp(24), dp(8), dp(24), dp(16)) }
+        val body = column().apply { setPadding(dp(16), dp(8), dp(16), dp(24)) }
+        val actions = column().apply { setPadding(dp(16), dp(8), dp(16), dp(16)) }
 
         when (step) {
             Step.WELCOME -> welcome(body, actions)
@@ -235,7 +235,7 @@ class OnboardingActivity : Activity() {
 
     private fun permissions(body: LinearLayout, actions: LinearLayout) {
         title(body, "Two permissions, then you're set",
-            "Detour doesn't use Accessibility, so banking apps keep working.")
+            "Accessibility is optional, so banking apps keep working.")
         permissionSections(body)
         val ok = Perms.required(this)
         actions.add(button("Continue") { next() }.apply { setEnabledLook(ok) })
@@ -264,7 +264,7 @@ class OnboardingActivity : Activity() {
         }, 20)
         val ready = Perms.required(this)
         if (!ready) body.add(caption("Allow the two required permissions in Settings before starting.")
-            .apply { setPadding(dp(4), dp(12), dp(4), 0) })
+            .apply { setPadding(dp(16), dp(12), dp(16), 0) })
         actions.add(button(if (ready) "Start Detour" else "Go to Detour") { finishOnboarding(start = ready) })
     }
 

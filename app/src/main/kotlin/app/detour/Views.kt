@@ -143,3 +143,53 @@ class SharesBar(context: Context) : View(context) {
         canvas.restore()
     }
 }
+
+/** Switch drawn to match the design system: solid track, white knob, short slide animation. */
+class ToggleView(context: Context, checked: Boolean, private val onChange: (Boolean) -> Unit) : View(context) {
+    var checked = checked
+        private set
+    private var pos = if (checked) 1f else 0f
+    private val track = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val knob = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = C.SURFACE }
+    private val rect = RectF()
+
+    init {
+        isClickable = true
+        isFocusable = true
+        contentDescription = "Toggle"
+        setOnClickListener { set(!this.checked, notify = true) }
+    }
+
+    override fun setEnabled(enabled: Boolean) {
+        super.setEnabled(enabled)
+        alpha = if (enabled) 1f else 0.4f
+    }
+
+    fun set(value: Boolean, notify: Boolean = false) {
+        checked = value
+        ValueAnimator.ofFloat(pos, if (value) 1f else 0f).apply {
+            duration = 160
+            addUpdateListener { pos = it.animatedValue as Float; invalidate() }
+            start()
+        }
+        if (notify) onChange(value)
+    }
+
+    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(context.dp(48), context.dp(28))
+
+    override fun onDraw(canvas: Canvas) {
+        val h = height.toFloat(); val w = width.toFloat()
+        track.color = blend(0xFFCFCBC4.toInt(), C.ACCENT, pos)
+        rect.set(0f, 0f, w, h)
+        canvas.drawRoundRect(rect, h / 2, h / 2, track)
+        val inset = context.dpf(3f)
+        val r = h / 2 - inset
+        val cx = inset + r + (w - 2 * (inset + r)) * pos
+        canvas.drawCircle(cx, h / 2, r, knob)
+    }
+
+    private fun blend(a: Int, b: Int, t: Float): Int {
+        fun ch(shift: Int) = (((a shr shift) and 0xFF) * (1 - t) + ((b shr shift) and 0xFF) * t).toInt()
+        return (0xFF shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
+    }
+}

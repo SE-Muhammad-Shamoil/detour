@@ -76,7 +76,7 @@ class ShareEditor(
 
     private fun shareRow(i: Int, pkg: String?) = with(activity) {
         column().apply {
-            setPadding(dp(16), dp(14), dp(8), dp(6))
+            setPadding(dp(16), dp(12), if (editable && i > 0) dp(4) else dp(16), if (editable) dp(4) else dp(12))
             add(rowLayout().apply {
                 addView(dot(color(i)))
                 addView(appIconView(pkg, 32).apply {
@@ -90,7 +90,6 @@ class ShareEditor(
                 percentViews += pct
                 addView(pct)
                 if (editable && i > 0) addView(iconButton(R.drawable.ic_close, "Remove", C.TEXT3) { removeSwap(i - 1) })
-                else addView(android.view.View(context), LinearLayout.LayoutParams(dp(12), 1))
             })
             val slider = SeekBar(context).apply {
                 max = 100
@@ -108,7 +107,7 @@ class ShareEditor(
                 })
             }
             sliders += slider
-            add(slider, 4)
+            if (editable) add(slider, 4)
         }
     }
 
