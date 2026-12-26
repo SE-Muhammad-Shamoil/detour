@@ -12,7 +12,7 @@ Detour is an Android app that swaps the apps you overuse for ones you'd rather s
 
 > **Status:** early prototype. Works on a real device. Not on the Play Store yet.
 >
-> **[Download the latest APK](https://github.com/SE-Muhammad-Shamoil/detour/releases/latest)** (Android 10+)
+> **[Download the latest APK](https://github.com/SE-Muhammad-Shamoil/detour/releases)** (Android 10+)
 
 ## How it works
 
