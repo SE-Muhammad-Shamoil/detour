@@ -93,7 +93,7 @@ class GateActivity : Activity() {
             center.add(headline(if (o.locked) "You chose $s" else "This half hour is for $s").centered(), 24)
             center.add(body(
                 if (o.locked) "$t stays locked until $until."
-                else "$t is closed until $until. Then Detour rolls again."
+                else "$t is taking a break until $until."
             ).centered(), 8)
             center.add(rowLayout().apply {
                 gravity = Gravity.CENTER

@@ -157,7 +157,7 @@ class MainActivity : Activity() {
         val active = settings.activePairs()
         firstPairCard = null
 
-        pageTitle(page, "Today", if (settings.enabled && active.isNotEmpty()) "This half hour ends at $until" else null)
+        pageTitle(page, "Today")
 
         if (!Perms.required(this)) {
             page.add(noticeRow(C.WARN, "Finish setup", "Detour needs two permissions to see which app is open.", "Fix") {
@@ -203,53 +203,36 @@ class MainActivity : Activity() {
             Perms.openAccessibility(this)
         }
 
+    /**
+     * One pair, framed around what this half hour is for rather than what's taken away:
+     * no greyed-out icon, no draining progress bar, no "closed".
+     */
     private fun pairCard(pair: AppPair, now: Long) = surface().apply {
         val o = Schedule.outcome(settings, pair, now)
         val running = settings.enabled
         val t = appLabel(context, pair.target)
-        val s = o.swap?.let { appLabel(context, it) }
+        val lead = if (running && !o.open) o.swap else pair.target
 
         add(rowLayout().apply {
-            addView(appIconView(pair.target, 40).apply { alpha = if (!running || o.open) 1f else 0.35f })
-            addView(icon(R.drawable.ic_arrow, C.TEXT3, 18).apply {
-                (layoutParams as LinearLayout.LayoutParams).apply { marginStart = dp(12); marginEnd = dp(12) }
+            addView(appIconView(lead, 44).apply {
+                (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(16)
             })
-            if (!running || o.open) {
-                // Show the swap apps small, as the possible replacements.
-                pair.swaps.take(3).forEach { sw ->
-                    addView(appIconView(sw.pkg, 28).apply {
-                        alpha = 0.55f
-                        (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(8)
-                    })
-                }
-            } else {
-                addView(appIconView(o.swap, 40))
-            }
-            addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
-            if (running) addView(statusValue(if (o.open) C.TEXT3 else C.ACCENT, if (o.open) "Open" else "Swapped"))
+            addView(column().apply {
+                addView(caption(if (running) "This half hour" else "Paused"))
+                addView(headline(appLabel(context, lead)).apply { setPadding(0, dp(2), 0, 0) })
+            }, LinearLayout.LayoutParams(0, -2, 1f))
         })
-
-        add(headline(when {
-            !running -> t
-            o.open -> "$t is open"
-            o.locked -> "You switched to $s"
-            else -> "$t → $s"
-        }), 16)
         add(body(when {
-            !running -> "${Schedule.openChance(settings, pair)}% chance to open each half hour."
-            o.open -> "Opening it takes a ${settings.waitSeconds} second pause."
-            o.locked -> "$t stays locked until the next roll."
-            else -> "$t is closed. This half hour is for $s."
-        }), 4)
+            !running -> "$t opens ${Schedule.openChance(settings, pair)}% of the time once you start."
+            o.open -> "Opens after a ${settings.waitSeconds} second pause."
+            o.locked -> "You picked ${appLabel(context, o.swap)} over $t."
+            else -> "$t is taking a break."
+        }), 12)
         if (running) {
-            add(BarView(context).apply {
-                progress = 1f - (Schedule.blockEnd(now) - now).toFloat() / Schedule.BLOCK_MS
-                color = if (o.open) C.TEXT3 else C.ACCENT
+            add(View(context).apply { setBackgroundColor(C.LINE) }.also {
+                it.layoutParams = LinearLayout.LayoutParams(-1, 1)
             }, 16)
-            add(rowLayout().apply {
-                addView(caption("Next roll at ${Schedule.formatTime(Schedule.blockEnd(now))}"), LinearLayout.LayoutParams(0, -2, 1f))
-                addView(caption(minutesLeftLabel(now)))
-            }, 8)
+            add(caption("Next roll at ${Schedule.formatTime(Schedule.blockEnd(now))}"), 12)
         }
         isClickable = true
         setOnClickListener { startActivity(PairEditActivity.intent(this@MainActivity, pair.id)) }
@@ -479,7 +462,7 @@ class MainActivity : Activity() {
         val steps = mutableListOf<CoachMarks.Step>()
         firstPairCard?.let {
             steps += CoachMarks.Step(it, "This half hour",
-                "Each card shows whether the app is open or swapped right now, and when Detour rolls again.")
+                "Each card shows which app this half hour is for, and when Detour rolls again.")
         }
         navItems[Tab.PAIRS]?.let {
             steps += CoachMarks.Step(it, "Your pairs",

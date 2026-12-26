@@ -109,7 +109,7 @@ class WatcherService : Service() {
         val lines = settings.activePairs().map { p ->
             val o = Schedule.outcome(settings, p, now)
             val t = appLabel(this, p.target)
-            if (o.open) "$t is open" else "$t → ${appLabel(this, o.swap)}"
+            if (o.open) "$t is open" else "${appLabel(this, o.swap)} time · $t is taking a break"
         }
         val title = when (lines.size) {
             0 -> "No active pairs"
