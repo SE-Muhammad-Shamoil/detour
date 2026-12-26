@@ -160,6 +160,8 @@ class MainActivity : Activity() {
             page.add(banner("Detour needs two permissions", "Without them it can't see when you open an app.", "Allow") {
                 startActivity(Intent(this, PermissionsActivity::class.java))
             }, 4)
+        } else if (settings.pairs.isNotEmpty()) {
+            page.add(detectionCard(), 4)
         }
 
         if (settings.pairs.isEmpty()) {
@@ -187,6 +189,45 @@ class MainActivity : Activity() {
 
         page.add(sectionLabel("So far"))
         page.add(statsRow())
+    }
+
+    /**
+     * Instant detection status. Off: a red card that explains the fallback and its tradeoff,
+     * and offers to turn it on. On: a quiet green line.
+     */
+    private fun detectionCard(): View {
+        if (Perms.accessibility(this)) {
+            return rowLayout().apply {
+                background = rounded(C.GOOD_SOFT, 16)
+                setPadding(dp(16), dp(12), dp(16), dp(12))
+                addView(icon(R.drawable.ic_check, C.ACCENT, 20))
+                addView(column().apply {
+                    setPadding(dp(12), 0, 0, 0)
+                    addView(txt("Instant detection is on", 15f, C.ACCENT, medium = true))
+                    addView(txt("If a banking app makes you turn it off, Detour keeps working with Usage access.",
+                        13.5f, C.ACCENT))
+                }, LinearLayout.LayoutParams(0, -2, 1f))
+            }
+        }
+        return column().apply {
+            background = rounded(C.DANGER_SOFT, 16)
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            add(rowLayout().apply {
+                addView(dot(C.DANGER, 8))
+                addView(txt("Instant detection is off", 15f, C.DANGER, medium = true).apply { setPadding(dp(10), 0, 0, 0) })
+            })
+            add(txt("Detour still works using Usage access, with a tradeoff: a restricted app can show for a " +
+                "split second before Detour steps in, and some phones delay it further. " +
+                "Turn on Accessibility to catch apps the instant they open.", 14f, C.TEXT2), 6)
+            add(rowLayout().apply {
+                addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
+                addView(button("Turn on", Btn.FILLED) { Perms.openAccessibility(this@MainActivity) }.apply {
+                    background = rounded(C.DANGER, 22)
+                    minHeight = dp(42)
+                    setPadding(dp(22), 0, dp(22), 0)
+                })
+            }, 12)
+        }
     }
 
     private fun pairCard(pair: AppPair, now: Long) = surface().apply {

@@ -35,6 +35,8 @@ object C {
     val WARN_SOFT = 0xFFFAEFD9.toInt()
     val PRESSED = 0x14000000
     val DANGER = 0xFFB3261E.toInt()
+    val DANGER_SOFT = 0xFFFCEBE9.toInt()
+    val GOOD_SOFT = 0xFFE4EFEA.toInt()
 }
 
 private val MEDIUM: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
