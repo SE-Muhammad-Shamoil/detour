@@ -66,7 +66,7 @@ class GateActivity : Activity() {
         if (o.open) {
             center.addView(appIconView(pair.target, 56))
             center.add(headline("$t is open until $until").centered(), 20)
-            center.add(body("Take a breath first. You can still pick something else.").centered(), 8)
+            center.addView(body("Take a breath first.\nYou can still pick something else.").narrow(), narrowParams(8))
             val ring = RingView(this)
             center.addView(ring, LinearLayout.LayoutParams(dp(160), dp(160)).apply { topMargin = dp(36) })
 
@@ -86,7 +86,7 @@ class GateActivity : Activity() {
             // Lead with what this half hour is for. No faded icon, no lock, no countdown.
             center.addView(appIconView(o.swap, 56))
             center.add(headline(if (o.locked) "You chose $s" else "This half hour is for $s").centered(), 20)
-            center.add(body("$t is taking a break until $until.").centered(), 8)
+            center.addView(body("$t is taking a break\nuntil $until.").narrow(), narrowParams(8))
 
             actions.add(swapButton(o.swap!!, "Open $s", primary = true) { switchTo(o.swap, lock = false) })
             actions.add(button("Go to home screen", Btn.TEXT) { leave() }, 8)
@@ -101,23 +101,20 @@ class GateActivity : Activity() {
         setContentView(root)
     }
 
-    /** Button with the app's icon next to its label, centred together as one group. */
+    /** Text-only option: the big icon at the top already says which app this is. */
+    @Suppress("UNUSED_PARAMETER")
     private fun swapButton(pkg: String, label: String, primary: Boolean, onClick: () -> Unit) =
-        LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            minimumHeight = dp(52)
-            setPadding(dp(20), 0, dp(20), 0)
-            background = android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(C.PRESSED),
-                rounded(if (primary) C.ACCENT else C.ACCENT_SOFT, 26), rounded(C.TEXT, 26))
-            addView(appIconView(pkg, 24).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(12) })
-            addView(txt(label, 16f, if (primary) C.SURFACE else C.ACCENT, medium = true))
-            isClickable = true
-            setOnClickListener { onClick() }
-        }
+        button(label, if (primary) Btn.FILLED else Btn.TONAL, onClick)
 
     private fun TextView.centered() = apply { gravity = Gravity.CENTER }
+
+    /** Supporting line under the headline: centred, wrapped to a short measure. */
+    private fun TextView.narrow() = apply { gravity = Gravity.CENTER; maxWidth = dp(300) }
+
+    private fun narrowParams(topDp: Int) =
+        LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(topDp); gravity = Gravity.CENTER_HORIZONTAL
+        }
 
     private fun continueToTarget() {
         val pair = pair ?: return
