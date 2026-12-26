@@ -193,3 +193,38 @@ class ToggleView(context: Context, checked: Boolean, private val onChange: (Bool
         return (0xFF shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
     }
 }
+
+/**
+ * Today's 48 half hours as a row of bars. Each bar is coloured by what that half hour went to;
+ * the current one is outlined; future ones stay blank so the schedule can't be planned around.
+ */
+class DayStrip(context: Context) : View(context) {
+    private var colors: IntArray = IntArray(48) { C.LINE }
+    private var current = -1
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; strokeWidth = context.dpf(1.5f); color = C.TEXT
+    }
+    private val rect = RectF()
+
+    fun set(colors: IntArray, current: Int) { this.colors = colors; this.current = current; invalidate() }
+
+    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(w), context.dp(24))
+
+    override fun onDraw(canvas: Canvas) {
+        val n = colors.size
+        val gap = context.dpf(2f)
+        val bw = (width - gap * (n - 1)) / n
+        val r = context.dpf(2f)
+        for (i in 0 until n) {
+            val x = i * (bw + gap)
+            rect.set(x, 0f, x + bw, height.toFloat())
+            paint.color = colors[i]
+            canvas.drawRoundRect(rect, r, r, paint)
+            if (i == current) {
+                rect.inset(-context.dpf(1.5f), -context.dpf(1.5f))
+                canvas.drawRoundRect(rect, r + 1, r + 1, ring)
+            }
+        }
+    }
+}

@@ -114,14 +114,20 @@ class GateActivity : Activity() {
         setContentView(root)
     }
 
-    /** Button with the app's icon, filled for the main choice and tonal for the rest. */
+    /** Button with the app's icon next to its label, centred together as one group. */
     private fun swapButton(pkg: String, label: String, primary: Boolean, onClick: () -> Unit) =
-        button(label, if (primary) Btn.FILLED else Btn.TONAL, onClick).apply {
-            appIcon(context, pkg)?.mutate()?.let { d ->
-                d.setBounds(0, 0, dp(24), dp(24))
-                setCompoundDrawablesRelative(d, null, null, null)
-                compoundDrawablePadding = dp(10)
-            }
+        LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            minimumHeight = dp(52)
+            setPadding(dp(20), 0, dp(20), 0)
+            background = android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(C.PRESSED),
+                rounded(if (primary) C.ACCENT else C.ACCENT_SOFT, 26), rounded(C.TEXT, 26))
+            addView(appIconView(pkg, 24).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(12) })
+            addView(txt(label, 16f, if (primary) C.SURFACE else C.ACCENT, medium = true))
+            isClickable = true
+            setOnClickListener { onClick() }
         }
 
     private fun TextView.centered() = apply { gravity = Gravity.CENTER }

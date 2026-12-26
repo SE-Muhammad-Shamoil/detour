@@ -153,18 +153,16 @@ class MainActivity : Activity() {
 
     private fun today(page: LinearLayout) {
         val now = System.currentTimeMillis()
-        val until = Schedule.formatTime(Schedule.blockEnd(now))
         val active = settings.activePairs()
         firstPairCard = null
 
-        pageTitle(page, "Today")
+        pageTitle(page, "Today",
+            java.text.DateFormat.getDateInstance(java.text.DateFormat.FULL).format(java.util.Date(now)))
 
         if (!Perms.required(this)) {
             page.add(noticeRow(C.WARN, "Finish setup", "Detour needs two permissions to see which app is open.", "Fix") {
                 startActivity(Intent(this, PermissionsActivity::class.java))
             }, 12)
-        } else if (settings.pairs.isNotEmpty()) {
-            page.add(detectionNotice(), 12)
         }
 
         if (settings.pairs.isEmpty()) {
@@ -176,22 +174,93 @@ class MainActivity : Activity() {
             return
         }
 
+        page.add(heroCard(active, now), 12)
+
+        page.add(sectionLabel("Right now"))
         if (!settings.enabled) {
             page.add(surface().apply {
                 add(headline("Detour is paused"))
                 add(body("Your apps open normally until you start again."), 4)
                 add(button("Start Detour") { start() }.apply { setEnabledLook(canStart()) }, 16)
-            }, 12)
+            })
         }
-
         active.forEachIndexed { i, pair ->
             val card = pairCard(pair, now)
             if (i == 0) firstPairCard = card
-            page.add(card, 12)
+            page.add(card, if (i == 0 && settings.enabled) 0 else 12)
         }
 
-        page.add(sectionLabel("So far"))
+        if (Perms.required(this)) {
+            page.add(sectionLabel("Detection"))
+            page.add(detectionNotice())
+        }
+
+        page.add(sectionLabel("All time"))
         page.add(statsRow())
+    }
+
+    /**
+     * The day at a glance: what share of today's half hours went to better apps,
+     * and a strip of all 48 half hours, one row per pair.
+     */
+    private fun heroCard(active: List<AppPair>, now: Long) = surface().apply {
+        val dayStart = java.util.Calendar.getInstance().apply {
+            timeInMillis = now
+            set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        val since = maxOf(dayStart, settings.startedAt)
+        val currentIdx = ((now - dayStart) / Schedule.BLOCK_MS).toInt()
+        var counted = 0
+        var swapped = 0
+        val strips = active.take(3).map { pair ->
+            val colors = IntArray(48) { i ->
+                val start = dayStart + i * Schedule.BLOCK_MS
+                val end = start + Schedule.BLOCK_MS
+                if (!settings.enabled || settings.startedAt == 0L || i > currentIdx || end <= since) C.LINE
+                else {
+                    val o = Schedule.outcome(settings, pair, start + 1)
+                    counted++
+                    if (!o.open) { swapped++; SegmentColors.swap(pair.swaps.indexOfFirst { it.pkg == o.swap }.coerceAtLeast(0)) }
+                    else SegmentColors.TARGET
+                }
+            }
+            pair to colors
+        }
+
+        add(caption("Half hours that went to better apps"))
+        add(rowLayout().apply {
+            gravity = Gravity.BOTTOM
+            addView(txt(if (counted == 0) "–" else "${Math.round(swapped * 100f / counted)}%", 48f, C.TEXT).apply {
+                typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+                includeFontPadding = false
+            })
+            addView(txt(if (counted == 0) "Nothing yet today" else "$swapped of $counted today", 15f, C.TEXT2).apply {
+                setPadding(dp(12), 0, 0, dp(6))
+            })
+        }, 8)
+
+        strips.forEach { (pair, colors) ->
+            add(rowLayout().apply {
+                addView(appIconView(pair.target, 20).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(8) })
+                addView(DayStrip(context).apply { set(colors, if (settings.enabled) currentIdx else -1) },
+                    LinearLayout.LayoutParams(0, -2, 1f))
+            }, 16)
+        }
+        // Time axis, aligned with the strip (after the 20dp icon + 8dp gap).
+        add(rowLayout().apply {
+            setPadding(dp(28), 0, 0, 0)
+            listOf("12 AM", "6 AM", "12 PM", "6 PM").forEach { label ->
+                addView(txt(label, 12f, C.TEXT3), LinearLayout.LayoutParams(0, -2, 1f))
+            }
+        }, 8)
+        // Legend
+        add(rowLayout().apply {
+            addView(dot(SegmentColors.TARGET, 8))
+            addView(caption("Open").apply { setPadding(dp(8), 0, dp(16), 0) })
+            addView(dot(SegmentColors.swap(0), 8))
+            addView(caption("Swapped").apply { setPadding(dp(8), 0, 0, 0) })
+        }, 12)
     }
 
     /** Instant detection status, as a quiet settings-style row. Off explains the tradeoff in one line. */
@@ -204,35 +273,40 @@ class MainActivity : Activity() {
         }
 
     /**
-     * One pair, framed around what this half hour is for rather than what's taken away:
-     * no greyed-out icon, no draining progress bar, no "closed".
+     * One pair, framed around what this half hour is for rather than what's taken away.
+     * Top: the app and until when. Middle: one line about the restricted app. Bottom: one action.
      */
     private fun pairCard(pair: AppPair, now: Long) = surface().apply {
         val o = Schedule.outcome(settings, pair, now)
         val running = settings.enabled
         val t = appLabel(context, pair.target)
         val lead = if (running && !o.open) o.swap else pair.target
+        val alternative = if (running && !o.open) o.swap else pair.swaps.maxByOrNull { it.share }?.pkg
 
         add(rowLayout().apply {
-            addView(appIconView(lead, 44).apply {
-                (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(16)
-            })
+            addView(appIconView(lead, 44).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(16) })
             addView(column().apply {
                 addView(caption(if (running) "This half hour" else "Paused"))
                 addView(headline(appLabel(context, lead)).apply { setPadding(0, dp(2), 0, 0) })
             }, LinearLayout.LayoutParams(0, -2, 1f))
+            if (running) addView(caption("until ${Schedule.formatTime(Schedule.blockEnd(now))}"))
         })
-        add(body(when {
-            !running -> "$t opens ${Schedule.openChance(settings, pair)}% of the time once you start."
-            o.open -> "Opens after a ${settings.waitSeconds} second pause."
-            o.locked -> "You picked ${appLabel(context, o.swap)} over $t."
-            else -> "$t is taking a break."
-        }), 12)
-        if (running) {
-            add(View(context).apply { setBackgroundColor(C.LINE) }.also {
-                it.layoutParams = LinearLayout.LayoutParams(-1, 1)
-            }, 16)
-            add(caption("Next roll at ${Schedule.formatTime(Schedule.blockEnd(now))}"), 12)
+
+        add(rowLayout().apply {
+            addView(appIconView(pair.target, 16).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(8) })
+            addView(txt(when {
+                !running -> "$t opens ${Schedule.openChance(settings, pair)}% of the time once you start"
+                o.open -> "Opens after a ${settings.waitSeconds} second pause"
+                o.locked -> "You picked ${appLabel(context, o.swap)} over $t"
+                else -> "$t is taking a break"
+            }, 14f, C.TEXT2), LinearLayout.LayoutParams(0, -2, 1f))
+        }, 16)
+
+        if (running && alternative != null) {
+            val label = appLabel(context, alternative)
+            add(button(if (o.open) "Use $label instead" else "Open $label", Btn.TONAL) {
+                launchApp(this@MainActivity, alternative)
+            }.apply { minHeight = dp(48) }, 16)
         }
         isClickable = true
         setOnClickListener { startActivity(PairEditActivity.intent(this@MainActivity, pair.id)) }
