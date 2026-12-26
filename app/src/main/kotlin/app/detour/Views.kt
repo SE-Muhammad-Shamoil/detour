@@ -1,0 +1,145 @@
+package app.detour
+
+import android.animation.ValueAnimator
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.view.View
+import android.view.animation.LinearInterpolator
+import kotlin.math.ceil
+import kotlin.math.min
+
+/** Thin progress line showing how much of the current block has passed. */
+class BarView(context: Context) : View(context) {
+    var progress = 0f
+        set(v) { field = v.coerceIn(0f, 1f); invalidate() }
+    var color = C.ACCENT
+        set(v) { field = v; invalidate() }
+
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val rect = RectF()
+
+    override fun onMeasure(w: Int, h: Int) =
+        setMeasuredDimension(MeasureSpec.getSize(w), context.dp(4))
+
+    override fun onDraw(canvas: Canvas) {
+        val r = height / 2f
+        paint.color = C.LINE
+        rect.set(0f, 0f, width.toFloat(), height.toFloat())
+        canvas.drawRoundRect(rect, r, r, paint)
+        paint.color = color
+        rect.right = width * progress
+        if (rect.right > 0) canvas.drawRoundRect(rect, r, r, paint)
+    }
+}
+
+/** Countdown ring for the gate. Drains smoothly, then shows a check. */
+class RingView(context: Context) : View(context) {
+    private var fraction = 0f      // 0 = full time left, 1 = done
+    private var seconds = 0
+    private var animator: ValueAnimator? = null
+
+    private val stroke = context.dpf(6f)
+    private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; strokeWidth = stroke; color = C.LINE
+    }
+    private val arc = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; strokeWidth = stroke; color = C.ACCENT; strokeCap = Paint.Cap.ROUND
+    }
+    private val number = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = C.TEXT; textAlign = Paint.Align.CENTER
+        textSize = context.dpf(44f)
+        typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+    }
+    private val unit = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = C.TEXT3; textAlign = Paint.Align.CENTER; textSize = context.dpf(13f)
+    }
+    private val tick = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; strokeWidth = context.dpf(4f); color = C.ACCENT
+        strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
+    }
+    private val oval = RectF()
+    private val check = Path()
+
+    fun start(totalSeconds: Int, onDone: () -> Unit) {
+        animator?.cancel()
+        seconds = totalSeconds
+        if (totalSeconds <= 0) { fraction = 1f; invalidate(); onDone(); return }
+        animator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = totalSeconds * 1000L
+            interpolator = LinearInterpolator()
+            addUpdateListener { fraction = it.animatedValue as Float; invalidate() }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(a: android.animation.Animator) { fraction = 1f; invalidate(); onDone() }
+            })
+            start()
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        animator?.cancel()
+        super.onDetachedFromWindow()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        val size = min(width, height).toFloat()
+        val cx = width / 2f; val cy = height / 2f
+        val r = size / 2f - stroke
+        oval.set(cx - r, cy - r, cx + r, cy + r)
+        canvas.drawOval(oval, track)
+        if (fraction < 1f) {
+            canvas.drawArc(oval, -90f, 360f * (1f - fraction), false, arc)
+            val left = ceil(seconds * (1f - fraction)).toInt().coerceAtLeast(1)
+            canvas.drawText(left.toString(), cx, cy + number.textSize * 0.25f, number)
+            canvas.drawText("seconds", cx, cy + number.textSize * 0.25f + unit.textSize * 1.8f, unit)
+        } else {
+            canvas.drawOval(oval, arc)
+            val s = r * 0.32f
+            check.reset()
+            check.moveTo(cx - s, cy + s * 0.05f)
+            check.lineTo(cx - s * 0.3f, cy + s * 0.7f)
+            check.lineTo(cx + s, cy - s * 0.6f)
+            canvas.drawPath(check, tick)
+        }
+    }
+}
+
+/** Stacked bar showing how the half hours split between the apps of a pair. */
+class SharesBar(context: Context) : View(context) {
+    private var parts: List<kotlin.Pair<Float, Int>> = emptyList()
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val rect = RectF()
+    private val clip = Path()
+    private val gap = context.dpf(2f)
+
+    /** [shares] as (share, colour). */
+    fun set(shares: List<kotlin.Pair<Float, Int>>) { parts = shares; invalidate() }
+
+    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(w), context.dp(12))
+
+    override fun onDraw(canvas: Canvas) {
+        val total = parts.sumOf { it.first.toDouble() }.toFloat()
+        val r = height / 2f
+        clip.reset()
+        clip.addRoundRect(0f, 0f, width.toFloat(), height.toFloat(), r, r, Path.Direction.CW)
+        canvas.save()
+        canvas.clipPath(clip)
+        if (total <= 0f) {
+            paint.color = C.LINE; canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+        } else {
+            var x = 0f
+            val visible = parts.filter { it.first > 0f }
+            visible.forEachIndexed { i, (share, color) ->
+                val w = width * share / total
+                paint.color = color
+                rect.set(x, 0f, x + w - if (i < visible.size - 1) gap else 0f, height.toFloat())
+                canvas.drawRect(rect, paint)
+                x += w
+            }
+        }
+        canvas.restore()
+    }
+}

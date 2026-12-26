@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Detour</string>
+    <string name="a11y_label">Detour instant detection</string>
+    <string name="a11y_description">Optional. Lets Detour notice the moment you open an app you restricted, so it never shows before the Detour screen. Detour only reads which app is in front. It does not read what is on screen, type, or tap anything. If you turn this off, Detour still works using Usage access.</string>
+</resources>
