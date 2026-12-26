@@ -36,6 +36,7 @@ class MainActivity : Activity() {
     private val navItems = HashMap<Tab, View>()
     private var firstPairCard: View? = null
     private var walkthroughShowing = false
+    private var coach: CoachMarks? = null
 
     private val handler = Handler(Looper.getMainLooper())
     private val refresher = object : Runnable {
@@ -70,6 +71,12 @@ class MainActivity : Activity() {
             walkthroughShowing = true
             content.post { startWalkthrough() }
         }
+    }
+
+    /** Rotation doesn't rebuild the screen (see the manifest); views reflow on their own. */
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        window.decorView.postDelayed({ coach?.relayout() }, 200)
     }
 
     override fun onPause() {
@@ -551,9 +558,10 @@ class MainActivity : Activity() {
         }
         steps += CoachMarks.Step(null, "That's it",
             "Open one of your restricted apps when you're ready. Detour steps in from there.")
-        CoachMarks(this, steps) {
+        coach = CoachMarks(this, steps) {
             settings.walkthroughDone = true
             walkthroughShowing = false
-        }.show()
+            coach = null
+        }.also { it.show() }
     }
 }

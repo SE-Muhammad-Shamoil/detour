@@ -97,8 +97,14 @@ class GateActivity : Activity() {
         root.add(center)
         root.addView(View(this), LinearLayout.LayoutParams(1, 0, 1.3f))
         root.add(actions)
-        root.padForSystemBars()
-        setContentView(root)
+        // Scrolls when the screen is short (landscape); otherwise fills it and stays centred.
+        val scroll = android.widget.ScrollView(this).apply {
+            isFillViewport = true
+            isVerticalScrollBarEnabled = false
+            addView(root)
+            padForSystemBars()
+        }
+        setContentView(scroll)
     }
 
     /** Text-only option: the big icon at the top already says which app this is. */

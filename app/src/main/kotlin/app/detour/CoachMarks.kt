@@ -45,6 +45,11 @@ class CoachMarks(
         overlay.setCard(card(step, i))
     }
 
+    /** Re-measure the spotlight after the screen changes size (rotation, split screen). */
+    fun relayout() {
+        if (overlay.parent != null) go(index)
+    }
+
     private fun dismiss() {
         overlay.animate().alpha(0f).setDuration(150).withEndAction {
             (overlay.parent as? ViewGroup)?.removeView(overlay)

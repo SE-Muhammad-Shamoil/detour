@@ -27,14 +27,22 @@ class PairEditActivity : Activity() {
         settings = Settings(this)
         val saved = settings.pair(intent.getStringExtra(EXTRA_ID))
         existing = saved != null
-        draft = saved?.copyDeep() ?: AppPair()
-        original = draft.toJson().toString()
+        // Unsaved edits survive Android recreating the screen.
+        val restored = savedInstanceState?.getString(KEY_DRAFT)?.let { AppPair.fromJson(org.json.JSONObject(it)) }
+        draft = restored ?: saved?.copyDeep() ?: AppPair()
+        original = savedInstanceState?.getString(KEY_ORIGINAL) ?: draft.toJson().toString()
         // Editing a running pair mid-block could re-roll it, so existing pairs are locked while Detour runs.
         locked = existing && settings.enabled
         if (Build.VERSION.SDK_INT >= 33) {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { close() }
         }
         render()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_DRAFT, draft.toJson().toString())
+        outState.putString(KEY_ORIGINAL, original)
     }
 
     @Deprecated("Back before Android 13")
@@ -155,6 +163,8 @@ class PairEditActivity : Activity() {
 
     companion object {
         private const val EXTRA_ID = "id"
+        private const val KEY_DRAFT = "draft"
+        private const val KEY_ORIGINAL = "original"
         private const val REQ_TARGET = 10
         private const val REQ_SWAP = 11
 

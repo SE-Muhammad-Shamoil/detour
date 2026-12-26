@@ -25,6 +25,7 @@ class AppPickerActivity : Activity() {
     private var shown: List<App> = emptyList()
     private val icons = HashMap<String, Drawable?>()
     private lateinit var adapter: Adapter
+    private lateinit var search: EditText
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,7 +36,7 @@ class AppPickerActivity : Activity() {
         val root = column()
         root.add(topBar(title))
 
-        val search = EditText(this).apply {
+        search = EditText(this).apply {
             hint = "Search apps"
             textSize = 16f
             setTextColor(C.TEXT)
@@ -53,6 +54,7 @@ class AppPickerActivity : Activity() {
                 override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             })
         }
+        savedInstanceState?.getString(KEY_QUERY)?.let { search.setText(it); search.setSelection(it.length) }
         root.addView(search, LinearLayout.LayoutParams(-1, -2).apply {
             setMargins(dp(16), dp(4), dp(16), dp(12))
         })
@@ -84,6 +86,11 @@ class AppPickerActivity : Activity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_QUERY, search.text.toString())
+    }
+
     private fun filter(q: String) {
         shown = if (q.isBlank()) all else all.filter { it.label.contains(q.trim(), ignoreCase = true) }
         adapter.notifyDataSetChanged()
@@ -113,6 +120,7 @@ class AppPickerActivity : Activity() {
     }
 
     companion object {
+        private const val KEY_QUERY = "query"
         const val EXTRA_TITLE = "title"
         const val EXTRA_EXCLUDE = "exclude"
         const val EXTRA_PKG = "pkg"

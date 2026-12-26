@@ -24,16 +24,27 @@ class OnboardingActivity : Activity() {
 
     private lateinit var settings: Settings
     private var step = Step.WELCOME
-    private val draft = AppPair()
+    private var draft = AppPair()
     private var editor: ShareEditor? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         edgeToEdge()
         settings = Settings(this)
+        // Restore the step and picks if Android recreated this screen (e.g. after closing it in the background).
+        savedInstanceState?.let { st ->
+            st.getString(KEY_STEP)?.let { step = Step.valueOf(it) }
+            st.getString(KEY_DRAFT)?.let { draft = AppPair.fromJson(org.json.JSONObject(it)) }
+        }
         if (Build.VERSION.SDK_INT >= 33) {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { back() }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_STEP, step.name)
+        outState.putString(KEY_DRAFT, draft.toJson().toString())
     }
 
     override fun onResume() {
@@ -289,6 +300,8 @@ class OnboardingActivity : Activity() {
     } catch (_: PackageManager.NameNotFoundException) { false }
 
     companion object {
+        private const val KEY_STEP = "step"
+        private const val KEY_DRAFT = "draft"
         private const val REQ_TARGET = 20
         private const val REQ_SWAP = 21
 
