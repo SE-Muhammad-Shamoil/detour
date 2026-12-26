@@ -83,25 +83,12 @@ class GateActivity : Activity() {
             ring.start(settings.waitSeconds) { cont.setEnabledLook(true); cont.setTextColor(C.TEXT) }
         } else {
             val s = appLabel(this, o.swap)
-            center.addView(rowLayout().apply {
-                addView(appIconView(pair.target, 44).apply { alpha = 0.35f })
-                addView(icon(R.drawable.ic_arrow, C.TEXT3, 20).apply {
-                    (layoutParams as LinearLayout.LayoutParams).apply { marginStart = dp(14); marginEnd = dp(14) }
-                })
-                addView(appIconView(o.swap, 56))
-            })
-            center.add(headline(if (o.locked) "You chose $s" else "This half hour is for $s").centered(), 24)
-            center.add(body(
-                if (o.locked) "$t stays locked until $until."
-                else "$t is taking a break until $until."
-            ).centered(), 8)
-            center.add(rowLayout().apply {
-                gravity = Gravity.CENTER
-                addView(icon(R.drawable.ic_lock, C.TEXT3, 16))
-                addView(caption(minutesLeftLabel(now)).apply { setPadding(dp(6), 0, 0, 0) })
-            }, 24)
+            // Lead with what this half hour is for. No faded icon, no lock, no countdown.
+            center.addView(appIconView(o.swap, 56))
+            center.add(headline(if (o.locked) "You chose $s" else "This half hour is for $s").centered(), 20)
+            center.add(body("$t is taking a break until $until.").centered(), 8)
 
-            actions.add(button("Open $s") { switchTo(o.swap, lock = false) })
+            actions.add(swapButton(o.swap!!, "Open $s", primary = true) { switchTo(o.swap, lock = false) })
             actions.add(button("Go to home screen", Btn.TEXT) { leave() }, 8)
         }
 

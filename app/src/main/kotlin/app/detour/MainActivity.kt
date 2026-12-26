@@ -283,24 +283,27 @@ class MainActivity : Activity() {
         val lead = if (running && !o.open) o.swap else pair.target
         val alternative = if (running && !o.open) o.swap else pair.swaps.maxByOrNull { it.share }?.pkg
 
+        // Icon on the left; everything else in one text column so all lines share the same left edge.
         add(rowLayout().apply {
+            gravity = Gravity.TOP
             addView(appIconView(lead, 44).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(16) })
             addView(column().apply {
-                addView(caption(if (running) "This half hour" else "Paused"))
+                addView(rowLayout().apply {
+                    addView(caption(if (running) "This half hour" else "Paused"), LinearLayout.LayoutParams(0, -2, 1f))
+                    if (running) addView(caption("until ${Schedule.formatTime(Schedule.blockEnd(now))}"))
+                })
                 addView(headline(appLabel(context, lead)).apply { setPadding(0, dp(2), 0, 0) })
+                add(rowLayout().apply {
+                    addView(appIconView(pair.target, 16).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(8) })
+                    addView(txt(when {
+                        !running -> "$t opens ${Schedule.openChance(settings, pair)}% of the time once you start"
+                        o.open -> "Opens after a ${settings.waitSeconds} second pause"
+                        o.locked -> "You picked ${appLabel(context, o.swap)} over $t"
+                        else -> "$t is taking a break"
+                    }, 14f, C.TEXT2), LinearLayout.LayoutParams(0, -2, 1f))
+                }, 8)
             }, LinearLayout.LayoutParams(0, -2, 1f))
-            if (running) addView(caption("until ${Schedule.formatTime(Schedule.blockEnd(now))}"))
         })
-
-        add(rowLayout().apply {
-            addView(appIconView(pair.target, 16).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(8) })
-            addView(txt(when {
-                !running -> "$t opens ${Schedule.openChance(settings, pair)}% of the time once you start"
-                o.open -> "Opens after a ${settings.waitSeconds} second pause"
-                o.locked -> "You picked ${appLabel(context, o.swap)} over $t"
-                else -> "$t is taking a break"
-            }, 14f, C.TEXT2), LinearLayout.LayoutParams(0, -2, 1f))
-        }, 16)
 
         if (running && alternative != null) {
             val label = appLabel(context, alternative)
